@@ -4,13 +4,14 @@ import { supabase } from '@/lib/supabase';
 import { useRubric, useRows } from '@/lib/hooks';
 import { matchesCountry } from '@/lib/countries';
 import { rubricText, useLang, useT } from '@/lib/i18n';
-import { GRADING_CATEGORIES, GradingCategory } from '@/lib/config';
+import { GRADING_CATEGORIES, GradingCategory, MOTION_TYPES, POINT_TYPES, codeFor } from '@/lib/config';
 import { computeStandings, fmtPts } from '@/lib/grading';
 import { openSession } from '@/lib/session';
 import { toastError } from '@/lib/toast';
 import {
   CommitteeState,
   Delegate,
+  EventRow,
   ParticipationEntry,
   ParticipationNote,
   RubricLevel,
@@ -25,7 +26,7 @@ import { Empty } from '../ui';
 
 const CATEGORY_SHORT: Record<string, string> = Object.fromEntries(GRADING_CATEGORIES.map((c) => [c.value, c.short]));
 
-export function Participation({ committeeId, state }: { committeeId: string; state: CommitteeState }) {
+export function Participation({ committeeId, state, focus }: { committeeId: string; state: CommitteeState; focus?: { delegateId: string; category?: GradingCategory; n: number } | null }) {
   const { session: authSession } = useAuth();
   const t = useT();
   const lang = useLang();
@@ -36,6 +37,7 @@ export function Participation({ committeeId, state }: { committeeId: string; sta
   const { rows: notes } = useRows<ParticipationNote>('participation_notes', committeeId, 'updated_at');
   const { rows: warnings } = useRows<WarningRow>('warnings', committeeId, 'created_at');
   const { rows: records } = useRows<VoteRecord>('vote_records', committeeId, 'id');
+  const { rows: events } = useRows<EventRow>('events', committeeId, 'created_at');
   const { levels, explanationPoints } = useRubric();
 
   const [picked, setPicked] = useState<string | null>(null);
@@ -44,6 +46,18 @@ export function Participation({ committeeId, state }: { committeeId: string; sta
   const [showRubric, setShowRubric] = useState(false);
   const [openNotes, setOpenNotes] = useState<string | null>(null);
   const [q, setQ] = useState('');
+
+  // Coming from the Points & motions tab: jump to that delegate (and the matching category).
+  useEffect(() => {
+    if (!focus) return;
+    const d = delegates.find((x) => x.id === focus.delegateId);
+    if (d) {
+      setQ(d.country);
+      setHideAbsent(false);
+    }
+    if (focus.category) setCategory(focus.category);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.n]);
 
   // Follow the floor: caucus modes switch the grading category automatically.
   useEffect(() => {
@@ -265,6 +279,25 @@ export function Participation({ committeeId, state }: { committeeId: string; sta
                     {note ? `${t('Notes')} ●` : t('Notes')}
                   </button>
                 </div>
+
+                {(() => {
+                  const acts = events.filter((e) => e.delegate_id === d.id && (!sessionId || e.session_id === sessionId));
+                  if (!acts.length) return null;
+                  return (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="text-slate-400">{t('Motions & points')}:</span>
+                      {acts.map((e) => (
+                        <span
+                          key={e.id}
+                          title={`${e.kind === 'motion' ? t('Motion') : t('Point')} · ${t(e.status.replace('_', ' '))}${e.details ? ` · ${e.details}` : ''}`}
+                          className={`rounded-md px-2 py-0.5 font-semibold ${e.status === 'passed' || e.status === 'addressed' ? 'bg-emerald-50 text-emerald-700' : e.status === 'failed' || e.status === 'out_of_order' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}
+                        >
+                          {e.kind === 'motion' ? 'M' : 'P'} {codeFor(e.kind === 'motion' ? MOTION_TYPES : POINT_TYPES, e.type) || e.type} · {t(e.status.replace('_', ' '))}
+                        </span>
+                      ))}
+                    </div>
+                  );
+                })()}
 
                 {(mine.length > 0 || myWarnings.length > 0 || myCalls.length > 0) && (
                   <div className="mt-2 flex flex-wrap gap-1.5">

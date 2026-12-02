@@ -33,6 +33,7 @@ function Console({ id }: { id: string }) {
   const { rows: delegates } = useRows<Delegate>('delegates', id, 'country');
   const { rows: events } = useRows<EventRow>('events', id, 'created_at', false);
   const [tab, setTab] = useLocalState<string>(`mp-tab-${id}`, 'roll');
+  const [focus, setFocus] = useState<{ delegateId: string; category?: 'mc' | 'umc'; n: number } | null>(null);
   useClockSync();
 
   if (missing) return <div className="mx-auto mt-16 max-w-md card text-center">{t('Committee not found.')}</div>;
@@ -118,9 +119,9 @@ function Console({ id }: { id: string }) {
         {tab === 'roll' && <RollCall committeeId={id} state={state} />}
         {tab === 'floor' && <Speakers committeeId={id} state={state} update={update} />}
         {tab === 'caucus' && <Caucus committeeId={id} state={state} update={update} />}
-        {tab === 'motions' && <Motions committeeId={id} state={state} update={update} refresh={refresh} />}
+        {tab === 'motions' && <Motions committeeId={id} state={state} update={update} refresh={refresh} onGrade={(delegateId, category) => { setFocus({ delegateId, category, n: Date.now() }); setTab('participation'); }} />}
         {tab === 'voting' && <Voting committeeId={id} state={state} update={update} />}
-        {tab === 'participation' && <Participation committeeId={id} state={state} />}
+        {tab === 'participation' && <Participation committeeId={id} state={state} focus={focus} />}
         {tab === 'log' && <GradingLog committeeId={id} committeeName={committee.name} />}
         {tab === 'docs' && <Documents committeeId={id} />}
       </div>

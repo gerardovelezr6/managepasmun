@@ -15,7 +15,7 @@ type Row = Committee & { state: CommitteeState | null };
 // Committees organised by name, topic and live session status.
 // `onlyMine` limits the list to committees the signed-in chair runs (High Command always sees all).
 export function CommitteeGrid({ onlyMine = false }: { onlyMine?: boolean }) {
-  const { canRun, isHC, chairOf } = useAuth();
+  const { canRun, isHC, chairOf, profile } = useAuth();
   const { settings } = useSettings();
   const catalog = catalogOf(settings);
   const secrets = useSecretTopics();
@@ -86,7 +86,7 @@ export function CommitteeGrid({ onlyMine = false }: { onlyMine?: boolean }) {
               <p className="mt-2 flex-1 text-sm text-slate-600">{typeOf(catalog, c.type).secret_topic && <span aria-hidden>🔒 </span>}{topicOf(c)}</p>
               {c.state?.status === 'in_session' && <p className="mt-2 text-xs font-medium text-emerald-700">{MODE_LABEL[c.state.mode]}</p>}
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href={`/committee/${c.id}/display`} target="_blank" className="btn btn-secondary btn-sm">Live screen</Link>
+                {(profile?.role !== 'chair' || chairOf.includes(c.id) || settings.chairs_view_others) && <Link href={`/committee/${c.id}/display`} target="_blank" className="btn btn-secondary btn-sm">Live screen</Link>}
                 {canRun(c.id) && <Link href={`/committee/${c.id}/run`} className="btn btn-primary btn-sm">Run session</Link>}
               </div>
             </div>

@@ -7,7 +7,7 @@ const LIMIT = 10;
 const WINDOW_MS = 10 * 60 * 1000;
 
 export async function POST(req: NextRequest) {
-  if (!accessConfigured()) {
+  if (!(await accessConfigured())) {
     return NextResponse.json({ error: 'Server is missing CONFERENCE_ACCESS_CODE / ACCESS_COOKIE_SECRET.' }, { status: 500 });
   }
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => ({}));
-  if (!codeMatches(String(body?.code ?? ''))) {
+  if (!(await codeMatches(String(body?.code ?? '')))) {
     attempts.set(ip, entry && entry.reset > now ? { n: entry.n + 1, reset: entry.reset } : { n: 1, reset: now + WINDOW_MS });
     return NextResponse.json({ error: 'Incorrect access code.' }, { status: 401 });
   }

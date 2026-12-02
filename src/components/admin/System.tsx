@@ -1,10 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toast, toastError } from '@/lib/toast';
 import { ArchiveRecord } from '@/lib/types';
 import { useLiveReload } from '@/lib/hooks';
 import { useAuth } from '../AuthProvider';
+import { useSettings } from '../BrandProvider';
 import { Empty, Field } from '../ui';
 
 const CONFIRM_WORD = 'RESET';
@@ -16,6 +17,41 @@ export function System() {
   const [wipe, setWipe] = useState(false);
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+  const { settings, reload } = useSettings();
+  const [code, setCode] = useState<string | null>(null);
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [showCode, setShowCode] = useState(false);
+
+  async function authHeader() {
+    const { data } = await supabase().auth.getSession();
+    return { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` };
+  }
+  useEffect(() => {
+    if (!isAdvisor) return;
+    authHeader().then((h) => fetch('/api/admin/access-code', { headers: h })).then((r) => r.json()).then((j) => setCode(j.code ?? '')).catch(() => setCode(''));
+  }, [isAdvisor]);
+
+  async function saveCode() {
+    setCodeBusy(true);
+    try {
+      const res = await fetch('/api/admin/access-code', { method: 'PUT', headers: await authHeader(), body: JSON.stringify({ code }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || 'Could not save the access code');
+      toast('Access code changed. Everyone else will be asked for the new code.', 'success');
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setCodeBusy(false);
+    }
+  }
+
+  async function setChairsView(on: boolean) {
+    const { data, error } = await supabase().from('settings').update({ chairs_view_others: on }).eq('id', 1).select('id');
+    if (error) return toastError(error);
+    if (!data?.length) return toastError(new Error('Nothing was saved: you may not have permission.'));
+    reload();
+    toast(on ? 'Chairs can now open the live view of other committees.' : 'Chairs can only open the live view of their own committees.', 'success');
+  }
 
   const load = async () => {
     const { data } = await supabase().from('archive_records').select('id,label,counts,created_at').order('created_at', { ascending: false });
@@ -68,6 +104,28 @@ export function System() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-4">
+        {isAdvisor && (
+          <div className="card space-y-3">
+            <h3 className="font-bold">Website access code</h3>
+            <p className="text-sm text-slate-600">The code everyone enters before they can open the site. Changing it signs every other device out of the site until they enter the new code.</p>
+            {code === null ? (
+              <div className="h-10 animate-pulse bg-slate-100" />
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <input className="input max-w-xs flex-1 font-mono" type={showCode ? 'text' : 'password'} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" aria-label="Access code" />
+                <button className="btn btn-secondary" onClick={() => setShowCode((v) => !v)}>{showCode ? 'Hide' : 'Show'}</button>
+                <button className="btn btn-primary" disabled={codeBusy || code.trim().length < 4} onClick={saveCode}>{codeBusy ? 'Saving…' : 'Change code'}</button>
+              </div>
+            )}
+          </div>
+        )}
+        <div className="card space-y-2">
+          <h3 className="font-bold">Chairs and live views</h3>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={!!settings.chairs_view_others} onChange={(e) => setChairsView(e.target.checked)} />
+            <span>Let chairs open the live view of committees they do not chair. When off, a chair only sees their own committees live.</span>
+          </label>
+        </div>
         <div className="card space-y-3">
           <h3 className="font-bold">Archive &amp; reset</h3>
           <p className="text-sm text-slate-600">

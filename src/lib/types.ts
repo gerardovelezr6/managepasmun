@@ -8,6 +8,7 @@ export interface Profile {
   email: string | null;
   full_name: string | null;
   role: Role;
+  last_seen_at?: string | null;
   created_at: string;
 }
 
@@ -25,6 +26,7 @@ export interface Settings {
   explanation_points: number;
   committee_catalog?: import('./catalog').Catalog | null;
   conference_started_at?: string | null;
+  chairs_view_others?: boolean;
 }
 
 export interface Committee {

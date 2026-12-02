@@ -29,8 +29,11 @@ export async function GET(req: NextRequest) {
     if (!(await requireHighCommand(req))) return fail('High Command only', 403);
     const { data, error } = await adminClient().auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (error) return fail(error.message, 500);
+    const { data: seen } = await adminClient().from('profiles').select('id, last_seen_at');
+    const seenBy = new Map((seen || []).map((r: { id: string; last_seen_at: string | null }) => [r.id, r.last_seen_at]));
     return NextResponse.json({
       users: (data.users as User[]).map((u) => ({
+        last_seen_at: seenBy.get(u.id) || null,
         id: u.id,
         invited_at: (u.user_metadata?.invited_at as string) || null,
         password_set_at: (u.user_metadata?.password_set_at as string) || null,

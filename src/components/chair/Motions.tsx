@@ -24,11 +24,13 @@ export function Motions({
   state,
   update,
   refresh,
+  onGrade,
 }: {
   committeeId: string;
   state: CommitteeState;
   update: (p: Partial<CommitteeState>) => Promise<boolean>;
   refresh: () => void;
+  onGrade?: (delegateId: string, category?: 'mc' | 'umc') => void;
 }) {
   const t = useT();
   const lang = useLang();
@@ -181,6 +183,9 @@ export function Motions({
                         <button className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => setStatus(ev, 'addressed')}>{t('Addressed')}</button>
                         <button className="btn btn-sm bg-red-600 text-white hover:bg-red-700" onClick={() => setStatus(ev, 'out_of_order')}>{t('Out of order')}</button>
                       </>
+                    )}
+                    {ev.delegate_id && onGrade && (
+                      <button className="btn btn-secondary btn-sm" onClick={() => onGrade(ev.delegate_id!, ev.type === 'moderated_caucus' ? 'mc' : ev.type === 'unmoderated_caucus' ? 'umc' : undefined)}>{t('Grade')} →</button>
                     )}
                     <button className="btn btn-ghost btn-sm ml-auto text-slate-400" onClick={() => del(ev.id)}>{t('Delete')}</button>
                   </div>

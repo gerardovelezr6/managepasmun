@@ -43,3 +43,29 @@ export function GroupBadge({ groupKey, type: typeProp, className = '', full = fa
     </span>
   );
 }
+
+// "Amy Klobuchar (Minnesota)" -> name and the place in brackets, so the place can be styled separately.
+export function splitEntity(text: string): { main: string; sub: string } {
+  const m = text.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+  return m && m[1] ? { main: m[1], sub: m[2] } : { main: text, sub: '' };
+}
+
+// The projection screen's identity block: big framed flag (or party logo), the name, the place under it and the party/side tag.
+export function Identity({ country, flag, group, size = 'xl' }: { country: string; flag?: string | null; group?: string | null; size?: 'xl' | 'lg' }) {
+  const { main, sub } = splitEntity(country);
+  const big = size === 'xl';
+  const long = main.length > 22;
+  return (
+    <div className="flex flex-col items-center gap-5">
+      <Flag
+        country={country}
+        flag={flag}
+        group={group}
+        className={`${big ? '!text-[7.5rem]' : '!text-[5.5rem]'} !rounded-[6px] shadow-[0_10px_40px_rgba(0,0,0,0.55)] ring-1 ring-white/25`}
+      />
+      <div className={`${big ? (long ? 'text-6xl' : 'text-7xl') : long ? 'text-4xl' : 'text-5xl'} font-black leading-[1.05] tracking-tight`}>{main}</div>
+      {sub && <div className={`${big ? 'text-3xl' : 'text-2xl'} font-semibold uppercase tracking-[0.35em] text-slate-300`}>{sub}</div>}
+      <GroupBadge solid full groupKey={group} className={`${big ? '!px-6 !py-2.5 !text-2xl' : '!px-4 !py-1.5 !text-lg'} !tracking-[0.22em] !ml-0`} />
+    </div>
+  );
+}
