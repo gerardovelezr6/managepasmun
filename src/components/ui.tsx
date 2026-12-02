@@ -40,11 +40,64 @@ export function Tabs({ tabs, value, onChange }: { tabs: { id: string; label: str
   );
 }
 
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`animate-pulse bg-slate-200/70 ${className}`} aria-hidden />;
+}
+
+// Placeholder shapes shown while content loads (replaces spinners).
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-3 p-10 text-sm text-slate-500">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-brand" />
-      {label}
+    <div role="status" className="space-y-4 p-6">
+      <span className="sr-only">{label}</span>
+      <Skeleton className="h-7 w-1/3" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="space-y-3 border border-slate-200 bg-white p-4">
+            <Skeleton className="h-5 w-2/3" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-8 w-24" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Whole-page skeleton: header bar plus content blocks.
+export function PageSkeleton() {
+  return (
+    <div role="status" className="min-h-screen bg-white">
+      <span className="sr-only">Loading…</span>
+      <div className="border-b border-slate-200">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
+          <Skeleton className="h-9 w-9" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-40" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+          <div className="ml-auto flex gap-2">
+            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-8 w-20" />
+          </div>
+        </div>
+      </div>
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-4 w-80" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="space-y-3 border border-slate-200 p-4">
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-6 w-20" />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -103,4 +156,26 @@ export function useLocalState<T>(key: string, initial: T) {
     }
   };
   return [v, set] as const;
+}
+
+// Projection-screen skeleton: dark, so a TV never flashes white while loading.
+export function DisplaySkeleton() {
+  const bar = 'animate-pulse bg-white/10';
+  return (
+    <div role="status" className="flex min-h-screen flex-col bg-[#05080d]">
+      <span className="sr-only">Loading…</span>
+      <div className="flex items-center gap-5 border-b border-white/10 px-8 py-5">
+        <div className={`h-12 w-12 ${bar}`} />
+        <div className="space-y-2">
+          <div className={`h-3 w-32 ${bar}`} />
+          <div className={`h-7 w-80 ${bar}`} />
+          <div className={`h-4 w-64 ${bar}`} />
+        </div>
+      </div>
+      <div className="grid flex-1 gap-6 p-8 lg:grid-cols-3">
+        <div className={`min-h-[18rem] lg:col-span-2 ${bar}`} />
+        <div className={`min-h-[18rem] ${bar}`} />
+      </div>
+    </div>
+  );
 }

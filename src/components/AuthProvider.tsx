@@ -66,6 +66,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
 
+  // Record that this person is connected now (when the app opens and while it stays open), not only when they sign in.
+  const uid = session?.user.id;
+  useEffect(() => {
+    if (!uid) return;
+    const ping = () => {
+      if (document.visibilityState === 'visible') supabase().rpc('touch_last_seen').then(() => {}, () => {});
+    };
+    ping();
+    const timer = setInterval(ping, 5 * 60_000);
+    document.addEventListener('visibilitychange', ping);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', ping);
+    };
+  }, [uid]);
+
   const value = useMemo<AuthCtx>(() => {
     const isAdvisor = profile?.role === 'advisor';
     const isHC = isAdvisor || profile?.role === 'high_command';

@@ -1,5 +1,7 @@
 'use client';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { DisplaySkeleton, PageSkeleton } from './ui';
 import { supabase } from '@/lib/supabase';
 import { APP_CONFIG } from '@/lib/config';
 import { Settings } from '@/lib/types';
@@ -29,8 +31,9 @@ function hexToRgbTriplet(hex: string, fb: string) {
 
 export function BrandProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(fallback);
-  // Hold a loading screen until the real settings arrive, so default colours and placeholder text never flash.
+  // Hold a skeleton screen until the real settings arrive, so default colours and placeholder text never flash.
   const [ready, setReady] = useState(false);
+  const path = usePathname() || '';
 
   const load = async () => {
     try {
@@ -73,13 +76,8 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={{ settings, reload: load }}>
       {children}
-      <div
-        aria-hidden={ready}
-        role="status"
-        className={`fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-white transition-opacity duration-300 ${ready ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
-      >
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-slate-500" />
-        <span className="sr-only">Loading…</span>
+      <div aria-hidden={ready} className={`fixed inset-0 z-[200] overflow-hidden bg-white transition-opacity duration-300 ${ready ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
+        {path.includes('/display') ? <DisplaySkeleton /> : <PageSkeleton />}
       </div>
     </Ctx.Provider>
   );

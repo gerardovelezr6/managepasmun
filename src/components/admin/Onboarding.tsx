@@ -13,7 +13,10 @@ interface AuthStatus {
   invited_at: string | null;
   password_set_at: string | null;
   last_sign_in_at: string | null;
+  last_seen_at?: string | null;
 }
+// "Last connected": the latest time they had the app open, not only when they typed a password.
+const connectedAt = (s?: AuthStatus | null) => [s?.last_seen_at, s?.last_sign_in_at].filter(Boolean).sort().pop() || null;
 interface Created {
   email: string;
   link: string;
@@ -36,12 +39,13 @@ function statusOf(s?: AuthStatus): { text: string; tone: string } {
   if (s.password_set_at) {
     // "Password set" is just the first confirmation; after an hour, or once they have signed in again, they are simply active.
     const set = new Date(s.password_set_at).getTime();
-    const signedInSince = s.last_sign_in_at && new Date(s.last_sign_in_at).getTime() > set + 60_000;
+    const seen = connectedAt(s);
+    const signedInSince = seen && new Date(seen).getTime() > set + 60_000;
     if (!signedInSince && Date.now() - set < 3_600_000) return { text: 'Password set', tone: 'bg-sky-100 text-sky-800' };
     return { text: 'Active', tone: 'bg-emerald-100 text-emerald-800' };
   }
   if (s.invited_at) return { text: 'Waiting for password', tone: 'bg-amber-100 text-amber-800' };
-  if (s.last_sign_in_at) return { text: 'Active', tone: 'bg-emerald-100 text-emerald-800' };
+  if (connectedAt(s)) return { text: 'Active', tone: 'bg-emerald-100 text-emerald-800' };
   return { text: 'Never signed in', tone: 'bg-slate-100 text-slate-600' };
 }
 
@@ -154,7 +158,7 @@ export function Onboarding() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{u.full_name || '(no name)'} <span className="ml-1 text-xs font-normal text-slate-400">{ROLE_LABEL[u.role] || u.role}</span></div>
                     <div className="truncate text-xs text-slate-500">{u.email}</div>
-                    <div className="text-xs text-slate-400">Last sign-in: {when(s?.last_sign_in_at ?? null)}</div>
+                    <div className="text-xs text-slate-400">Last connected: {when(connectedAt(s))}</div>
                   </div>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.tone}`}>{st.text}</span>
                   <button className="btn btn-secondary btn-sm" disabled={working === u.id || (u.role === 'advisor' && !isAdvisor)} onClick={() => copyLink(u)}>Copy link</button>

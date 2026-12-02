@@ -11,8 +11,9 @@ import { THRESHOLD_LABEL, tally, voteOutcome } from '@/lib/session';
 import { Delegate, EventRow, SessionRow, SpeakerEntry, VoteRecord, VoteRow } from '@/lib/types';
 import { useT } from '@/lib/i18n';
 import { CommitteeProvider, useCommitteeType } from '@/lib/committeeContext';
-import { GroupBadge } from '@/components/Flag';
-import { Flag } from '@/components/Flag';
+import { Flag, GroupBadge, Identity, splitEntity } from '@/components/Flag';
+import { useAuth } from '@/components/AuthProvider';
+import { DisplaySkeleton } from '@/components/ui';
 
 // Read-only, clutter-free projection screen for delegates. No controls, no login.
 // Press "F" for fullscreen.
@@ -39,6 +40,7 @@ function Display({ id }: { id: string }) {
   const { rows: records } = useRows<VoteRecord>('vote_records', id, 'id');
   const { rows: sessions } = useRows<SessionRow>('sessions', id, 'number');
   const announcements = useActiveAnnouncements();
+  const { loading: authLoading, profile, chairOf } = useAuth();
   useClockSync();
   useTick(1000);
 
@@ -67,7 +69,16 @@ function Display({ id }: { id: string }) {
   const quorum = Math.ceil(delegates.length * APP_CONFIG.quorum.debateFraction);
 
   if (missing) return <div className="flex min-h-screen items-center justify-center bg-stage text-2xl text-white on-dark">{t('Committee not found')}</div>;
-  if (!committee || !state) return <div className="flex min-h-screen items-center justify-center bg-stage on-dark text-xl text-slate-400">{t('Connecting…')}</div>;
+  if (!committee || !state || authLoading) return <DisplaySkeleton />;
+  // Chairs only see their own committees live unless High Command allows more. (Projection screens are not signed in.)
+  if (profile?.role === 'chair' && !chairOf.includes(id) && !settings.chairs_view_others) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-stage px-8 text-center text-white on-dark">
+        <div className="text-3xl font-extrabold">{t('Live view not available')}</div>
+        <p className="max-w-xl text-lg text-slate-300">{t('Chairs can only open the live view of their own committees. Ask High Command if you need this one.')}</p>
+      </div>
+    );
+  }
 
   const speaker = state.current_speaker_id ? byId.get(state.current_speaker_id) : null;
   const sessionNumber = sessions.find((s) => s.id === state.current_session_id)?.number;
@@ -114,10 +125,8 @@ function Display({ id }: { id: string }) {
               {state.unmod_speaking && (
                 <div className="mt-8">
                   <div className="text-lg font-semibold uppercase tracking-[0.25em] text-slate-400">{speaker ? t('Now speaking') : t('Floor is open')} · {t('{n}s per speaker', { n: state.caucus_speaking_sec || 0 })}</div>
-                  <div className="mt-2 flex items-center justify-center gap-5 text-6xl font-black leading-tight">
-                    {speaker && <Flag country={speaker.country} flag={speaker.flag} group={speaker.group_key} className="!text-5xl" />}
-                    <span>{speaker ? speaker.country : '—'}</span>
-                    {speaker && <GroupBadge solid groupKey={speaker.group_key} className="!px-4 !py-1.5 !text-2xl" full />}
+                  <div className="mt-4">
+                    {speaker ? <Identity size="lg" country={speaker.country} flag={speaker.flag} group={speaker.group_key} /> : <div className="text-6xl font-black">—</div>}
                   </div>
                   <LiveTimer timer={state.speaker_timer} className="mt-4 block font-mono text-8xl font-black leading-none" />
                 </div>
@@ -133,12 +142,10 @@ function Display({ id }: { id: string }) {
                 </div>
               )}
               <div className="text-lg font-semibold uppercase tracking-[0.25em] text-slate-400">{speaker ? t('Now speaking') : t('Floor is open')}</div>
-              <div className="mt-2 flex items-center justify-center gap-5 text-7xl font-black leading-tight">
-                {speaker && <Flag country={speaker.country} flag={speaker.flag} group={speaker.group_key} className="!text-6xl" />}
-                <span>{speaker ? speaker.country : '—'}</span>
-                {speaker && <GroupBadge solid groupKey={speaker.group_key} className="!px-4 !py-1.5 !text-2xl" full />}
+              <div className="mt-5">
+                {speaker ? <Identity country={speaker.country} flag={speaker.flag} group={speaker.group_key} /> : <div className="text-7xl font-black">—</div>}
               </div>
-              {showTimer && <LiveTimer timer={state.speaker_timer} className="mt-6 block font-mono text-[9rem] font-black leading-none" />}
+              {showTimer && <LiveTimer timer={state.speaker_timer} className="mt-8 block font-mono text-[8rem] font-black leading-none" />}
             </div>
           )}
           {lastClosed && state.mode !== 'voting' && <ResultBanner vote={lastClosed} />}
@@ -182,13 +189,22 @@ function Display({ id }: { id: string }) {
             {queue.length === 0 ? (
               <div className="text-lg text-slate-500">{t('No speakers on the list')}</div>
             ) : (
-              <ol className="space-y-2">
-                {queue.slice(0, 8).map((e, i) => (
-                  <li key={e.id} className="flex items-center gap-3 text-2xl">
-                    <span className="w-8 text-right font-mono text-slate-500">{i + 1}</span>
-                    <span className={`inline-flex items-center gap-3 ${i === 0 ? 'font-bold text-white' : 'text-slate-200'}`}><Flag country={byId.get(e.delegate_id)?.country || ''} flag={byId.get(e.delegate_id)?.flag} group={byId.get(e.delegate_id)?.group_key} className="!text-xl" />{byId.get(e.delegate_id)?.country}<GroupBadge solid groupKey={byId.get(e.delegate_id)?.group_key} /></span>
-                  </li>
-                ))}
+              <ol className="space-y-1.5">
+                {queue.slice(0, 8).map((e, i) => {
+                  const d = byId.get(e.delegate_id);
+                  const { main, sub } = splitEntity(d?.country || '');
+                  return (
+                    <li key={e.id} className={`flex items-center gap-4 border-l-4 py-2 pl-3 pr-1 ${i === 0 ? 'border-accent bg-white/[0.06]' : 'border-transparent'}`}>
+                      <span className="w-6 text-right font-mono text-xl text-slate-500">{i + 1}</span>
+                      <Flag country={d?.country || ''} flag={d?.flag} group={d?.group_key} className="!text-3xl !rounded-[3px]" />
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <div className={`truncate text-2xl ${i === 0 ? 'font-extrabold text-white' : 'font-semibold text-slate-200'}`}>{main}</div>
+                        {sub && <div className="truncate text-sm font-semibold uppercase tracking-[0.25em] text-slate-400">{sub}</div>}
+                      </div>
+                      <GroupBadge solid groupKey={d?.group_key} className="!ml-0" />
+                    </li>
+                  );
+                })}
                 {queue.length > 8 && <li className="pl-11 text-slate-500">{t('+ {n} more', { n: queue.length - 8 })}</li>}
               </ol>
             )}

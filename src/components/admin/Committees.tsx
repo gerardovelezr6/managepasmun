@@ -133,6 +133,15 @@ export function Committees() {
     load();
   }
 
+  async function resetCommittee(c: Committee) {
+    const wipe = window.confirm(`Reset “${c.name}”?\n\nThis clears its sessions, speakers, motions, points, votes, grades, warnings and awards, and marks everyone absent. A full archive is saved first.\n\nPress OK to continue.`);
+    if (!wipe) return;
+    const clearRoster = window.confirm('Also remove its delegate roster?\n\nOK = remove the delegates too\nCancel = keep the delegates (they are just marked absent)');
+    const { error } = await supabase().rpc('admin_reset_committee', { p_committee: c.id, p_label: '', p_wipe_roster: clearRoster });
+    if (error) return toastError(error);
+    toast(`${c.name} was reset. An archive was saved first.`, 'success');
+    load();
+  }
   async function remove(c: Committee) {
     if (!window.confirm(`Delete “${c.name}” and ALL its delegates, motions and votes? Consider archiving first (System tab).`)) return;
     const { error } = await supabase().from('committees').delete().eq('id', c.id);
@@ -341,7 +350,10 @@ export function Committees() {
                               )}
                             </div>
                             <p className="text-xs text-slate-500">Delegate lists are edited by the chair under Run → Roll call → Manage delegate list.</p>
-                            <button className="btn btn-ghost btn-sm text-red-600" onClick={() => remove(c)}>Delete committee</button>
+                            <div className="flex flex-wrap gap-2">
+                              <button className="btn btn-secondary btn-sm" onClick={() => resetCommittee(c)}>Reset committee</button>
+                              <button className="btn btn-ghost btn-sm text-red-600" onClick={() => remove(c)}>Delete committee</button>
+                            </div>
                           </div>
                         )}
                       </div>
