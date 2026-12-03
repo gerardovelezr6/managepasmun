@@ -1,4 +1,5 @@
 'use client';
+import { LockIcon } from '../Icons';
 import { Fragment, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -24,10 +25,10 @@ function elapsed(r: CommitteeAnalytics, sessions: SessionRow[]) {
 }
 
 // Topics can be long: show two lines, click to read the whole thing.
-function TopicCell({ text }: { text: string }) {
+function TopicCell({ text, locked = false }: { text: string; locked?: boolean }) {
   const [full, setFull] = useState(false);
   return (
-    <button type="button" onClick={() => setFull((v) => !v)} title={full ? 'Click to shorten' : 'Click to read the full topic'} className={`mt-0.5 block max-w-md text-left text-xs text-slate-500 ${full ? '' : 'line-clamp-2'}`}>{text}</button>
+    <button type="button" onClick={() => setFull((v) => !v)} title={full ? 'Click to shorten' : 'Click to read the full topic'} className={`mt-0.5 block max-w-md text-left text-xs text-slate-500 ${full ? '' : 'line-clamp-2'}`}>{locked && <LockIcon className="mr-1" />}{text}</button>
   );
 }
 
@@ -105,13 +106,13 @@ export function Analytics() {
                   {g.items.map((r) => {
                 const pct = r.delegates_total ? Math.round((r.delegates_present / r.delegates_total) * 100) : 0;
                 const secret = typeOf(catalog, r.type).secret_topic;
-                const topic = secret ? (secrets[r.committee_id] ? `🔒 ${secrets[r.committee_id]}` : '🔒 Confidential') : r.topic;
+                const topic = secret ? secrets[r.committee_id] || 'Confidential' : r.topic;
                 return (
                   <tr key={r.committee_id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <Link href={`/committee/${r.committee_id}/run`} className="font-semibold hover:text-brand">{r.name}</Link>
                       {typeOf(catalog, r.type).key !== 'standard' && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{typeOf(catalog, r.type).name}</span>}
-                      <TopicCell text={topic} />
+                      <TopicCell text={topic} locked={!!secret} />
                     </td>
                     <td className="px-3 py-3">
                       <StatusBadge status={r.status} />

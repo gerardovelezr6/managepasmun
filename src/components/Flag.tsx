@@ -19,9 +19,10 @@ export function Flag({ country, flag, group, className = '' }: { country: string
   const code = resolveFlag(type.flag, country, flag);
   if (!code) return null;
   if (code.startsWith('us-')) {
-    return <span aria-hidden className={`inline-block aspect-[4/3] h-[1em] shrink-0 overflow-hidden rounded-[2px] ring-1 ring-black/10 ${className}`}><img src={`/flags/us/${code.slice(3)}.svg`} alt="" className="h-full w-full object-contain" /></span>;
+    // One fixed box (3:2, 1.5em x 1em, close to most state flags), whatever the flag's own proportions: it fills the box.
+    return <span aria-hidden className={`inline-block h-[1em] w-[1.5em] shrink-0 overflow-hidden rounded-[2px] align-[-0.12em] ring-1 ring-black/10 ${className}`}><img src={`/flags/us/${code.slice(3)}.svg`} alt="" className="h-full w-full object-cover" /></span>;
   }
-  return <span aria-hidden className={`fi fi-${code} shrink-0 rounded-[2px] ring-1 ring-black/10 ${className}`} />;
+  return <span aria-hidden className={`fi fi-${code} shrink-0 rounded-[2px] align-[-0.12em] ring-1 ring-black/10 ${className}`} />;
 }
 
 // Party / side badge (colour chip with the short name, or the uploaded logo). Nothing for types without groups.

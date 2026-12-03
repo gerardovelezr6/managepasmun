@@ -50,7 +50,7 @@ export function Caucus({ committeeId, state, update }: { committeeId: string; st
             {t('Start a caucus directly here, or pass a caucus motion under Points & Motions. A passed motion lands here ready, with the timer waiting for you to press Start.')}
           </p>
           <Field label={t('Topic / purpose')}>
-            <input className="input" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder={t('[Placeholder caucus topic]')} />
+            <input className="input" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder={t('Caucus topic')} />
           </Field>
           <div className="grid grid-cols-2 gap-4">
             <Field label={t('Total time (minutes)')}>

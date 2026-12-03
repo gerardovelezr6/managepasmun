@@ -33,7 +33,7 @@ function ExplainButton({ rec }: { rec: VoteRecord }) {
   const style =
     s === 'requested' ? 'bg-amber-100 text-amber-800 ring-1 ring-amber-300' : s === 'given' ? 'bg-emerald-100 text-emerald-700' : 'bg-white text-slate-600 ring-1 ring-slate-300 hover:bg-slate-50';
   const base = t('Right of explanation');
-  const label = s === 'requested' ? t('Explanation requested · mark given') : s === 'given' ? t('Explanation given ✓ (+{pts} pt) · undo', { pts }) : base;
+  const label = s === 'requested' ? t('Explanation requested · mark given') : s === 'given' ? t('Explanation given (+{pts} pt) · undo', { pts }) : base;
   return (
     <button onClick={() => cycleExplanation(rec)} className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${style}`}>
       {label}
@@ -114,13 +114,32 @@ export function Voting({ committeeId, update }: { committeeId: string; state: Co
           <div className="card space-y-3">
             <h3 className="font-bold">{t('Open a vote')}</h3>
             <Field label={t('What is being voted on?')}>
-              <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('[Placeholder: e.g. Draft Resolution 1.1]')} />
+              <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('e.g. Draft Resolution 1.1')} />
             </Field>
             <Field label={t('Paper / round tag (optional)')} hint={t('Shown on the vote, the history and the exported grading log.')}>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <input className="input max-w-[11rem]" value={tag} onChange={(e) => setTag(e.target.value)} placeholder={t('e.g. WP A1')} />
-                {VOTE_LABEL_PRESETS.map((p) => (
-                  <button key={p} type="button" onClick={() => setTag(p)} className={`rounded-md px-2 py-1 text-xs font-medium ${tag === p ? 'bg-brand text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{p}</button>
+              <div className="space-y-3 border border-slate-200 bg-slate-50/60 p-3">
+                <div className="flex gap-2">
+                  <input className="input flex-1" value={tag} onChange={(e) => setTag(e.target.value)} placeholder={t('e.g. WP A1')} />
+                  {tag && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTag('')}>{t('Clear')}</button>}
+                </div>
+                {[
+                  { title: t('Working papers'), items: VOTE_LABEL_PRESETS.filter((p) => p.startsWith('WP')) },
+                  { title: t('Resolution rounds'), items: VOTE_LABEL_PRESETS.filter((p) => !p.startsWith('WP')) },
+                ].filter((g) => g.items.length > 0).map((g) => (
+                  <div key={g.title} className="flex flex-wrap items-center gap-2">
+                    <span className="w-28 shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{g.title}</span>
+                    {g.items.map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setTag(tag === p ? '' : p)}
+                        aria-pressed={tag === p}
+                        className={`border px-3 py-1.5 text-xs font-semibold tracking-wide transition ${tag === p ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-brand hover:text-brand'}`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
                 ))}
               </div>
             </Field>

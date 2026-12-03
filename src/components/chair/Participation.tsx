@@ -1,4 +1,5 @@
 'use client';
+import { AlertIcon } from '../Icons';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRubric, useRows } from '@/lib/hooks';
@@ -246,7 +247,7 @@ export function Participation({ committeeId, state, focus }: { committeeId: stri
                       <GroupBadge groupKey={d.group_key} />
                       {a?.late && <span className="badge bg-amber-100 text-amber-800">{t('Late')}</span>}
                       {absent && <span className="badge bg-slate-200 text-slate-600">{t('Absent')}</span>}
-                      {myWarnings.length > 0 && <span title={t('Warnings')} className={`badge ${myWarnings.length >= 3 ? 'bg-red-600 text-white' : 'bg-red-100 text-red-700'}`}>⚠ {myWarnings.length}</span>}
+                      {myWarnings.length > 0 && <span title={t('Warnings')} className={`badge ${myWarnings.length >= 3 ? 'bg-red-600 text-white' : 'bg-red-100 text-red-700'}`}><AlertIcon /> {myWarnings.length}</span>}
                       {myCalls.length > 0 && <span title={t('Calls of attention')} className="badge bg-amber-100 text-amber-800">{t('Call')} {myCalls.length}</span>}
                     </div>
                     <div className="text-xs text-slate-500">{d.name || t('Delegate name placeholder')}</div>
@@ -273,7 +274,7 @@ export function Participation({ committeeId, state, focus }: { committeeId: stri
                     </button>
                   ))}
                   <button className="btn btn-ghost btn-sm ml-1" onClick={() => undoLast(d)} disabled={mine.length === 0}>{t('Undo last')}</button>
-                  <button className="btn btn-ghost btn-sm ml-auto" onClick={() => addWarning(d, 'warning')}>⚠ {t('Warning')}</button>
+                  <button className="btn btn-ghost btn-sm ml-auto" onClick={() => addWarning(d, 'warning')}><AlertIcon /> {t('Warning')}</button>
                   <button className="btn btn-ghost btn-sm" onClick={() => addWarning(d, 'call_of_attention')}>{t('Call of attention')}</button>
                   <button className="btn btn-ghost btn-sm" onClick={() => setOpenNotes(openNotes === d.id ? null : d.id)}>
                     {note ? `${t('Notes')} ●` : t('Notes')}
@@ -313,7 +314,7 @@ export function Participation({ committeeId, state, focus }: { committeeId: stri
                     ))}
                     {myWarnings.map((w) => (
                       <button key={w.id} onClick={() => removeWarning(w.id)} title={t('Click to remove')} className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 hover:bg-red-100">
-                        ⚠ {w.reason || t('warning')}
+                        <AlertIcon /> {w.reason || t('warning')}
                       </button>
                     ))}
                     {myCalls.map((w) => (

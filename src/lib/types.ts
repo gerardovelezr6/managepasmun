@@ -96,6 +96,8 @@ export interface EventRow {
   duration_sec: number | null;
   speaking_sec: number | null;
   status: string;
+  seconded?: boolean;
+  seconded_by?: string | null;
   reason: string | null;
   session_id: string | null;
   created_at: string;
