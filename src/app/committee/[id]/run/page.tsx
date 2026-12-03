@@ -1,4 +1,5 @@
 'use client';
+import { LockIcon } from '@/components/Icons';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -67,7 +68,7 @@ function Console({ id }: { id: string }) {
         <div className="min-w-0 flex-1">
           <div className="text-xs font-bold uppercase tracking-wider text-brand">{committee.abbreviation}</div>
           <h1 className="truncate text-xl font-bold">{committee.name}</h1>
-          <p className="scroll-x text-sm text-slate-500">{type.secret_topic ? `🔒 ${secrets[id] || t('Confidential')}` : committee.topic}</p>
+          <p className="scroll-x text-sm text-slate-500">{type.secret_topic ? <span><LockIcon /> {secrets[id] || t('Confidential')}</span> : committee.topic}</p>
         </div>
         <div className="flex flex-col items-end gap-2">
           <div className="flex items-center gap-2">

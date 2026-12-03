@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRows } from '@/lib/hooks';
-import { MOTION_TYPES, POINT_TYPES, codeFor, labelFor } from '@/lib/config';
+import { MOTION_TYPES, POINT_TYPES, codeFor, labelFor, needsSecond } from '@/lib/config';
 import { applyMotionEffects } from '@/lib/session';
 import { toast, toastError } from '@/lib/toast';
 import { CommitteeState, Delegate, EventRow, SessionRow } from '@/lib/types';
@@ -73,7 +73,14 @@ export function Motions({
     setDelegateId('');
   }
 
+  async function setSecond(ev: EventRow, by: string | null, seconded: boolean) {
+    const { data, error } = await supabase().from('events').update({ seconded, seconded_by: seconded ? by : null }).eq('id', ev.id).select('id');
+    if (error) return toastError(error);
+    if (!data?.length) toastError(new Error('Nothing was saved: you may not have permission.'));
+  }
+
   async function setStatus(ev: EventRow, status: string) {
+    if (ev.kind === 'motion' && status === 'passed' && needsSecond(ev.type) && !ev.seconded && !window.confirm(t('This motion has not been seconded. Pass it anyway?'))) return;
     const reason = (reasons[ev.id] || '').trim() || null;
     const { error } = await supabase().from('events').update({ status, reason }).eq('id', ev.id);
     if (error) return toastError(error);
@@ -118,7 +125,7 @@ export function Motions({
           </Field>
         )}
         <Field label={kind === 'motion' ? t('Topic / details') : t('Details')}>
-          <input className="input" value={details} onChange={(e) => setDetails(e.target.value)} placeholder={t('[Placeholder details]')} />
+          <input className="input" value={details} onChange={(e) => setDetails(e.target.value)} placeholder={t('Optional details')} />
         </Field>
         <button className="btn btn-primary w-full" onClick={log}>{kind === 'motion' ? t('Log motion') : t('Log point')}</button>
         {kind === 'motion' && (
@@ -150,6 +157,11 @@ export function Motions({
                     <span className={`badge ${ev.kind === 'motion' ? 'bg-brand/10 text-brand' : 'bg-slate-100 text-slate-700'}`}>{codeFor(ev.kind === 'motion' ? MOTION_TYPES : POINT_TYPES, ev.type) || (ev.kind === 'motion' ? t('Motion') : t('Point'))}</span>
                     <span className="font-semibold">{t(labelFor(ev.kind === 'motion' ? MOTION_TYPES : POINT_TYPES, ev.type))}</span>
                     <span className={`badge ${STATUS_TONE[ev.status] || 'bg-slate-100 text-slate-600'}`}>{t(ev.status.replace('_', ' '))}</span>
+                    {ev.kind === 'motion' && ev.status === 'pending' && needsSecond(ev.type) && (
+                      ev.seconded
+                        ? <span className="badge bg-emerald-100 text-emerald-800">{t('Seconded')}{ev.seconded_by && byId.get(ev.seconded_by) ? ` · ${byId.get(ev.seconded_by)!.country}` : ''}</span>
+                        : <span className="badge animate-pulse bg-amber-200 text-amber-900">{t('Needs a second')}</span>
+                    )}
                     <span className="ml-auto text-xs text-slate-400">
                       {ev.session_id && sessionNo.has(ev.session_id) ? `S${sessionNo.get(ev.session_id)} · ` : ''}
                       {new Date(ev.created_at).toLocaleTimeString(LOCALE[lang], { hour: 'numeric', minute: '2-digit' })}
@@ -171,6 +183,19 @@ export function Motions({
                     />
                   )}
                   <div className="mt-2 flex flex-wrap gap-1.5">
+                    {ev.kind === 'motion' && ev.status === 'pending' && needsSecond(ev.type) && (
+                      ev.seconded ? (
+                        <button className="btn btn-secondary btn-sm" onClick={() => setSecond(ev, null, false)}>{t('Remove second')}</button>
+                      ) : (
+                        <>
+                          <button className="btn btn-secondary btn-sm" onClick={() => setSecond(ev, null, true)}>{t('Seconded')}</button>
+                          <select className="input !w-auto py-1 text-sm" value="" onChange={(e) => e.target.value && setSecond(ev, e.target.value, true)} aria-label={t('Seconded by')}>
+                            <option value="">{t('Seconded by…')}</option>
+                            {present.filter((d) => d.id !== ev.delegate_id).map((d) => <option key={d.id} value={d.id}>{d.country}</option>)}
+                          </select>
+                        </>
+                      )
+                    )}
                     {ev.kind === 'motion' && ev.status === 'pending' && (
                       <>
                         <button className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => setStatus(ev, 'passed')}>{t('Pass')}</button>

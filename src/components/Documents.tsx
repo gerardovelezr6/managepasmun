@@ -1,4 +1,5 @@
 'use client';
+import { FolderIcon } from './Icons';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useLiveReload } from '@/lib/hooks';
@@ -96,7 +97,7 @@ export function Documents({ committeeId }: { committeeId: string | null }) {
   const Folder = ({ k, name, hint, items, defaultOpen }: { k: string; name: string; hint?: string; items: DocRow[]; defaultOpen?: boolean }) => (
     <details key={k} open={defaultOpen} className="group rounded-xl border border-slate-200 bg-slate-50/60">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
-        <span className="text-lg" aria-hidden>📁</span>
+        <FolderIcon className="text-lg text-slate-400" />
         <span className="font-bold">{name}</span>
         {hint && <span className="hidden truncate text-xs text-slate-500 sm:inline">{hint}</span>}
         <span className="badge ml-auto bg-white text-slate-600 ring-1 ring-slate-200">{items.length}</span>
@@ -120,9 +121,9 @@ export function Documents({ committeeId }: { committeeId: string | null }) {
       <div className="card h-fit space-y-3 lg:col-span-2">
         <h3 className="font-bold">{committeeId ? t('Upload a document') : t('Upload a global document')}</h3>
         {!committeeId && <p className="text-xs text-slate-500">{t('Global documents are visible to every chair in every committee.')}</p>}
-        <Field label={t('Title')}><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('[Placeholder: Draft Resolution 1.1]')} /></Field>
+        <Field label={t('Title')}><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('e.g. Draft Resolution 1.1')} /></Field>
         <Field label={t('Type')} hint={t('Pick a suggestion or type your own (e.g. Position paper, Press release).')}>
-          <input className="input" list="doc-kinds" value={kind} onChange={(e) => setKind(e.target.value)} placeholder={t('[Placeholder document type]')} />
+          <input className="input" list="doc-kinds" value={kind} onChange={(e) => setKind(e.target.value)} placeholder={t('Document type')} />
           <datalist id="doc-kinds">
             {kindOptions.map((k) => <option key={k} value={k} />)}
           </datalist>

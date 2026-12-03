@@ -35,39 +35,37 @@ export function TimerPanel({
   const ms = remainingMs(timer, now);
   const expired = ms <= 0 && timer.duration_ms > 0;
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-950 p-4 text-white">
-      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
+    <div className="border border-slate-800 bg-slate-900 p-5 text-white on-dark">
+      <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.2em] text-slate-300">
         <span>{label}</span>
-        <span>{expired ? t('Time elapsed') : timer.running ? t('Running') : t('Paused')}</span>
+        <span className={expired ? 'text-red-300' : timer.running ? 'text-emerald-300' : ''}>{expired ? t('Time elapsed') : timer.running ? t('Running') : t('Paused')}</span>
       </div>
-      <div className={`py-2 text-center font-mono font-bold tabular-nums ${big ? 'text-6xl' : 'text-4xl'} ${expired ? 'text-red-500' : timer.running && ms <= 10_000 ? 'text-red-400' : ''}`}>
+      <div className={`py-3 text-center font-extrabold tabular-nums tracking-tight ${big ? 'text-7xl' : 'text-5xl'} ${expired ? 'text-red-300' : timer.running && ms <= 10_000 ? 'text-red-300' : 'text-white'}`}>
         {fmtMs(ms)}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {timer.running ? (
-          <button className="btn btn-sm bg-amber-500 text-black hover:bg-amber-400" onClick={() => onChange(pauseTimer(timer, nowMs()))}>
+          <button className="btn btn-sm !bg-white !text-slate-900 hover:!bg-slate-200" onClick={() => onChange(pauseTimer(timer, nowMs()))}>
             {t('Pause')}
           </button>
         ) : (
-          <button className="btn btn-sm bg-emerald-500 text-black hover:bg-emerald-400 disabled:opacity-40" disabled={timer.duration_ms <= 0} onClick={() => onChange(startTimer(timer, nowMs()))}>
+          <button className="btn btn-sm !bg-white !text-slate-900 hover:!bg-slate-200 disabled:opacity-40" disabled={timer.duration_ms <= 0} onClick={() => onChange(startTimer(timer, nowMs()))}>
             {ms > 0 && ms < timer.duration_ms ? t('Resume') : t('Start')}
           </button>
         )}
-        <button className="btn btn-sm bg-slate-700 text-white hover:bg-slate-600" onClick={() => onChange(resetTimer(timer))}>
-          {t('Reset')}
-        </button>
-        <button className="btn btn-sm bg-slate-700 text-white hover:bg-slate-600" onClick={() => onChange(addTime(timer, -15_000, nowMs()))}>
-          −15s
-        </button>
-        <button className="btn btn-sm bg-slate-700 text-white hover:bg-slate-600" onClick={() => onChange(addTime(timer, 15_000, nowMs()))}>
-          +15s
-        </button>
+        {[
+          { label: t('Reset'), run: () => onChange(resetTimer(timer)) },
+          { label: '−15s', run: () => onChange(addTime(timer, -15_000, nowMs())) },
+          { label: '+15s', run: () => onChange(addTime(timer, 15_000, nowMs())) },
+        ].map((b) => (
+          <button key={b.label} className="btn btn-sm !border !border-white/25 !bg-transparent !text-white hover:!bg-white/10" onClick={b.run}>{b.label}</button>
+        ))}
       </div>
       {presetsSec.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-          <span className="text-xs text-slate-500">{t('Set')}:</span>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 border-t border-white/10 pt-3">
+          <span className="mr-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{t('Set')}</span>
           {presetsSec.map((s) => (
-            <button key={s} className="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-200 hover:bg-slate-700" onClick={() => onChange(resetTimer(timer, s * 1000))}>
+            <button key={s} className="border border-white/20 px-2.5 py-1 text-xs font-semibold text-slate-100 transition hover:border-white hover:bg-white hover:text-slate-900" onClick={() => onChange(resetTimer(timer, s * 1000))}>
               {s >= 60 && s % 60 === 0 ? `${s / 60}m` : `${s}s`}
             </button>
           ))}

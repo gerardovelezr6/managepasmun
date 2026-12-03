@@ -1183,3 +1183,7 @@ begin
   return v_id;
 end $$;
 grant execute on function public.admin_reset_committee(uuid, text, boolean) to authenticated;
+
+-- ===== 014_motion_seconds =====
+alter table public.events add column if not exists seconded boolean not null default false;
+alter table public.events add column if not exists seconded_by uuid references public.delegates(id) on delete set null;

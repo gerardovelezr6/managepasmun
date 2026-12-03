@@ -55,6 +55,9 @@ export const MOTION_TYPES = [
   { value: 'other', code: 'OTH', label: 'Other motion', needsDuration: false, needsSpeaking: false },
 ];
 
+// Most motions need a second before they can be put to a vote. (Opening the session does not.)
+export const needsSecond = (type: string) => type !== 'open_session';
+
 export const POINT_TYPES = [
   { value: 'order', code: 'POR', label: 'Point of order' },
   { value: 'parliamentary_inquiry', code: 'PPI', label: 'Point of parliamentary inquiry' },

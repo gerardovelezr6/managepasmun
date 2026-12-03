@@ -1,4 +1,5 @@
 'use client';
+import { AlertIcon } from '../Icons';
 import { useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRows, useRubric } from '@/lib/hooks';
@@ -100,7 +101,7 @@ export function GradingLog({ committeeId, committeeName }: { committeeId: string
                       <td className="px-3 py-2 text-center">
                         {w.length || calls.length ? (
                           <span className="inline-flex flex-wrap items-center justify-center gap-1">
-                            {w.length > 0 && <span title={w.map((x) => x.reason).join('; ')} className={`badge ${w.length >= 3 ? 'bg-red-600 text-white' : 'bg-red-100 text-red-700'}`}>⚠ {w.length}</span>}
+                            {w.length > 0 && <span title={w.map((x) => x.reason).join('; ')} className={`badge ${w.length >= 3 ? 'bg-red-600 text-white' : 'bg-red-100 text-red-700'}`}><AlertIcon /> {w.length}</span>}
                             {calls.length > 0 && <span title={calls.map((x) => x.reason).join('; ')} className="badge bg-amber-100 text-amber-800">{t('Call')} {calls.length}</span>}
                           </span>
                         ) : <span className="text-slate-300">—</span>}

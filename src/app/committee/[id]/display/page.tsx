@@ -1,11 +1,12 @@
 'use client';
+import { AlertIcon, MegaphoneIcon } from '@/components/Icons';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { BrandMark, useSettings } from '@/components/BrandProvider';
 import { LiveTimer } from '@/components/LiveTimer';
 import { useActiveAnnouncements } from '@/components/AnnouncementBanner';
-import { APP_CONFIG, MODE_LABEL, MOTION_TYPES, SESSION_STATUS_LABEL, codeFor, labelFor } from '@/lib/config';
+import { APP_CONFIG, MODE_LABEL, MOTION_TYPES, needsSecond, SESSION_STATUS_LABEL, codeFor, labelFor } from '@/lib/config';
 import { useClockSync, useCommittee, useCommitteeState, useRows, useTick } from '@/lib/hooks';
 import { THRESHOLD_LABEL, tally, voteOutcome } from '@/lib/session';
 import { Delegate, EventRow, SessionRow, SpeakerEntry, VoteRecord, VoteRow } from '@/lib/types';
@@ -121,14 +122,14 @@ function Display({ id }: { id: string }) {
             <div>
               <div className="text-xl font-semibold uppercase tracking-[0.25em] text-accent">{t('Unmoderated caucus')}</div>
               <div className="mt-2 text-3xl text-slate-200">{state.caucus_topic}</div>
-              <LiveTimer timer={state.caucus_timer} className="mt-6 block font-mono text-[11rem] font-black leading-none" />
+              <LiveTimer timer={state.caucus_timer} className="mt-6 block font-sans tabular-nums text-[11rem] font-black leading-none" />
               {state.unmod_speaking && (
                 <div className="mt-8">
                   <div className="text-lg font-semibold uppercase tracking-[0.25em] text-slate-400">{speaker ? t('Now speaking') : t('Floor is open')} · {t('{n}s per speaker', { n: state.caucus_speaking_sec || 0 })}</div>
                   <div className="mt-4">
                     {speaker ? <Identity size="lg" country={speaker.country} flag={speaker.flag} group={speaker.group_key} /> : <div className="text-6xl font-black">—</div>}
                   </div>
-                  <LiveTimer timer={state.speaker_timer} className="mt-4 block font-mono text-8xl font-black leading-none" />
+                  <LiveTimer timer={state.speaker_timer} className="mt-4 block font-sans tabular-nums text-8xl font-black leading-none" />
                 </div>
               )}
             </div>
@@ -138,14 +139,14 @@ function Display({ id }: { id: string }) {
                 <div className="mb-6">
                   <div className="text-lg font-semibold uppercase tracking-[0.25em] text-accent">{t('Moderated caucus')} · {t('{n}s per speaker', { n: state.caucus_speaking_sec || 0 })}</div>
                   <div className="mt-1 text-2xl text-slate-200">{state.caucus_topic}</div>
-                  {showTimer && <div className="mt-2 text-slate-400">{t('Caucus time remaining')} <LiveTimer timer={state.caucus_timer} className="font-mono text-3xl font-bold text-white" /></div>}
+                  {showTimer && <div className="mt-2 text-slate-400">{t('Caucus time remaining')} <LiveTimer timer={state.caucus_timer} className="font-sans tabular-nums text-3xl font-bold text-white" /></div>}
                 </div>
               )}
               <div className="text-lg font-semibold uppercase tracking-[0.25em] text-slate-400">{speaker ? t('Now speaking') : t('Floor is open')}</div>
               <div className="mt-5">
                 {speaker ? <Identity country={speaker.country} flag={speaker.flag} group={speaker.group_key} /> : <div className="text-7xl font-black">—</div>}
               </div>
-              {showTimer && <LiveTimer timer={state.speaker_timer} className="mt-8 block font-mono text-[8rem] font-black leading-none" />}
+              {showTimer && <LiveTimer timer={state.speaker_timer} className="mt-8 block font-sans tabular-nums text-[8rem] font-black leading-none" />}
             </div>
           )}
           {lastClosed && state.mode !== 'voting' && <ResultBanner vote={lastClosed} />}
@@ -171,9 +172,14 @@ function Display({ id }: { id: string }) {
               <ul className="space-y-2">
                 {pendingMotions.slice(0, 4).map((m) => (
                   <li key={m.id} className="text-lg">
-                    <span className="mr-2 rounded bg-accent/20 px-1.5 py-0.5 font-mono text-sm font-bold text-accent">{codeFor(MOTION_TYPES, m.type)}</span>
+                    <span className="mr-2 rounded bg-accent/20 px-1.5 py-0.5 font-sans tabular-nums text-sm font-bold text-accent">{codeFor(MOTION_TYPES, m.type)}</span>
                     <span className="font-bold">{t(labelFor(MOTION_TYPES, m.type))}</span>
                     {m.delegate_id && <span className="text-slate-300"> · {byId.get(m.delegate_id)?.country}</span>}
+                    {needsSecond(m.type) && (
+                      <span className={`ml-2 rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${m.seconded ? 'bg-emerald-500/20 text-emerald-300' : 'animate-pulse bg-amber-400/25 text-amber-200'}`}>
+                        {m.seconded ? `${t('Seconded')}${m.seconded_by && byId.get(m.seconded_by) ? ` · ${byId.get(m.seconded_by)!.country}` : ''}` : t('Needs a second')}
+                      </span>
+                    )}
                     {(m.duration_sec || m.speaking_sec) && (
                       <span className="text-slate-400">
                         {' '}({m.duration_sec ? t('{n} min', { n: m.duration_sec / 60 }) : ''}{m.duration_sec && m.speaking_sec ? ' / ' : ''}{m.speaking_sec ? `${m.speaking_sec}s` : ''})
@@ -195,7 +201,7 @@ function Display({ id }: { id: string }) {
                   const { main, sub } = splitEntity(d?.country || '');
                   return (
                     <li key={e.id} className={`flex items-center gap-4 border-l-4 py-2 pl-3 pr-1 ${i === 0 ? 'border-accent bg-white/[0.06]' : 'border-transparent'}`}>
-                      <span className="w-6 text-right font-mono text-xl text-slate-500">{i + 1}</span>
+                      <span className="w-6 text-right font-sans tabular-nums text-xl text-slate-500">{i + 1}</span>
                       <Flag country={d?.country || ''} flag={d?.flag} group={d?.group_key} className="!text-3xl !rounded-[3px]" />
                       <div className="min-w-0 flex-1 leading-tight">
                         <div className={`truncate text-2xl ${i === 0 ? 'font-extrabold text-white' : 'font-semibold text-slate-200'}`}>{main}</div>
@@ -225,7 +231,7 @@ function Display({ id }: { id: string }) {
             <div className="inline-block animate-ticker">
               {announcements.map((a) => (
                 <span key={a.id} className={`mr-16 ${a.severity === 'urgent' ? 'font-bold text-red-300' : ''}`}>
-                  {a.severity === 'urgent' ? '⚠ ' : '📢 '}{a.message}
+                  {a.severity === 'urgent' ? <AlertIcon className="mr-1.5" /> : <MegaphoneIcon className="mr-1.5" />}{a.message}
                 </span>
               ))}
             </div>
@@ -257,7 +263,7 @@ function VotePanel({ vote, records }: { vote: VoteRow; records: VoteRecord[] }) 
 function Big({ label, n, tone }: { label: string; n: number; tone: string }) {
   return (
     <div className="rounded-2xl bg-black/25 py-6">
-      <div className={`font-mono text-[8rem] font-black leading-none tabular-nums ${tone}`}>{n}</div>
+      <div className={`font-sans tabular-nums text-[8rem] font-black leading-none tabular-nums ${tone}`}>{n}</div>
       <div className="mt-2 text-xl font-semibold uppercase tracking-widest text-slate-400">{label}</div>
     </div>
   );

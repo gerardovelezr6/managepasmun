@@ -1,4 +1,5 @@
 'use client';
+import { LockIcon } from '../Icons';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -207,8 +208,8 @@ export function Committees() {
     <div className="grid gap-4 lg:grid-cols-3">
       <form onSubmit={create} className="card h-fit space-y-3 lg:sticky lg:top-4">
         <h3 className="font-bold">New committee</h3>
-        <Field label="Name"><input required className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="[Placeholder Committee Name]" /></Field>
-        <Field label="Abbreviation"><input className="input" value={form.abbreviation} onChange={(e) => setForm({ ...form, abbreviation: e.target.value })} placeholder="[ABBR]" /></Field>
+        <Field label="Name"><input required className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Committee name" /></Field>
+        <Field label="Abbreviation"><input className="input" value={form.abbreviation} onChange={(e) => setForm({ ...form, abbreviation: e.target.value })} placeholder="Abbreviation" /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Type" hint={formType.groups.length ? `${formType.group_label || 'Groups'}: ${formType.groups.map((g) => g.name).join(', ')}` : undefined}>
             <select className="input" value={form.type} onChange={(e) => { const t = typeOf(catalog, e.target.value); setForm({ ...form, type: e.target.value, category: form.category || t.default_category || '' }); }}>
@@ -223,7 +224,7 @@ export function Committees() {
           </Field>
         </div>
         <Field label={formType.secret_topic ? 'Confidential topic' : 'Topic'} hint={formType.secret_topic ? 'Only High Command, advisors and assigned chairs see it, and chairs only once half of all committees are in session.' : undefined}>
-          <input className="input" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} placeholder="[Placeholder topic]" />
+          <input className="input" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} placeholder="Topic" />
         </Field>
         <Field label="Description (optional)"><textarea className="input h-20" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
         <Field label="Language" hint="Spanish translates the chair console and the projection screen for this committee only (Mexican Spanish).">
@@ -294,7 +295,7 @@ export function Committees() {
                               {c.language === 'es' && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">ES</span>}
                             </div>
                             <div className="truncate font-bold">{c.name}</div>
-                            <div className="scroll-x text-sm text-slate-500">{type.secret_topic ? (topic ? <span>🔒 {topic}</span> : <i>🔒 No topic set</i>) : topic}</div>
+                            <div className="scroll-x text-sm text-slate-500">{type.secret_topic ? (topic ? <span><LockIcon /> {topic}</span> : <i><LockIcon /> No topic set</i>) : topic}</div>
                             <div className="mt-1 text-xs text-slate-500">{counts[c.id] || 0} delegates · Chairs: {chairNames.length ? chairNames.join(', ') : <i>none assigned</i>}</div>
                           </div>
                           <Link href={`/committee/${c.id}/run`} className="btn btn-primary btn-sm">Run</Link>

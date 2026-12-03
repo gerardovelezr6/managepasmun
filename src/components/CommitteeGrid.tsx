@@ -1,4 +1,5 @@
 'use client';
+import { LockIcon } from './Icons';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -83,7 +84,7 @@ export function CommitteeGrid({ onlyMine = false }: { onlyMine?: boolean }) {
                 </div>
                 <StatusBadge status={c.state?.status} />
               </div>
-              <p className="mt-2 flex-1 text-sm text-slate-600">{typeOf(catalog, c.type).secret_topic && <span aria-hidden>🔒 </span>}{topicOf(c)}</p>
+              <p className="mt-2 flex-1 text-sm text-slate-600">{typeOf(catalog, c.type).secret_topic && <LockIcon className="mr-1" />}{topicOf(c)}</p>
               {c.state?.status === 'in_session' && <p className="mt-2 text-xs font-medium text-emerald-700">{MODE_LABEL[c.state.mode]}</p>}
               <div className="mt-4 flex flex-wrap gap-2">
                 {(profile?.role !== 'chair' || chairOf.includes(c.id) || settings.chairs_view_others) && <Link href={`/committee/${c.id}/display`} target="_blank" className="btn btn-secondary btn-sm">Live screen</Link>}
