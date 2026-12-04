@@ -380,5 +380,9 @@ export const ES: Record<string, string> = {
   "Delegate name": "Nombre del delegado",
   "Group": "Grupo",
   "Add delegates (one per line)": "Agregar delegaciones (una por línea)",
-  "Unknown {group} on: {line}": "{group} no reconocido en: {line}"
+  "Unknown {group} on: {line}": "{group} no reconocido en: {line}",
+  "Conference schedule": "Programa de la conferencia",
+  "Set by High Command. Updates live.": "Definido por Alto Mando. Se actualiza en vivo.",
+  "The schedule has not been published yet.": "El programa aún no se ha publicado.",
+  "Today": "Hoy"
 };
