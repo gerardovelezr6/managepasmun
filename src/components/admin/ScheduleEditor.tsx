@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toast, toastError } from '@/lib/toast';
 import { ScheduleItem } from '@/lib/types';
-import { Empty, Field, Seg, useConfirm } from '../ui';
+import { Empty, Field, Seg } from '../ui';
+import { useDialog } from '../Dialogs';
 import { fmtDay, fmtTime, useSchedule } from '../ScheduleView';
 
 type Draft = { day: string; start_time: string; end_time: string; title: string; location: string; notes: string; kind: ScheduleItem['kind'] };
@@ -11,7 +12,7 @@ const blank = (day = ''): Draft => ({ day, start_time: '09:00', end_time: '', ti
 
 export function ScheduleEditor() {
   const items = useSchedule();
-  const confirm = useConfirm();
+  const { confirm } = useDialog();
   const [d, setD] = useState<Draft>(blank());
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,7 +34,7 @@ export function ScheduleEditor() {
     setD(blank(d.day)); // keep the day for quick entry
   }
   async function remove(i: ScheduleItem) {
-    if (!confirm(`Delete “${i.title}”? It disappears from every chair’s schedule.`)) return;
+    if (!(await confirm(`“${i.title}” disappears from every chair’s schedule.`, { title: 'Delete item', confirmLabel: 'Delete', danger: true }))) return;
     const { data, error } = await supabase().from('schedule_items').delete().eq('id', i.id).select();
     if (error) return toastError(error);
     if (!data?.length) toastError('Not deleted. You may not have permission.');
