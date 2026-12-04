@@ -21,6 +21,7 @@ export function AppHeader() {
         <nav className="ml-auto flex items-center gap-1 text-sm">
           <Link href="/" className="btn btn-ghost btn-sm">Committees</Link>
           {session && <Link href="/dashboard" className="btn btn-ghost btn-sm">Dashboard</Link>}
+          {session && <Link href="/schedule" className="btn btn-ghost btn-sm">Schedule</Link>}
           {isHC && <Link href="/admin" className="btn btn-ghost btn-sm">High Command</Link>}
           {session ? (
             <>

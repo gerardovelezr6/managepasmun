@@ -252,3 +252,14 @@ export interface RubricLevel {
   label_es?: string | null;
   description_es?: string | null;
 }
+
+export interface ScheduleItem {
+  id: string;
+  day: string; // YYYY-MM-DD
+  start_time: string; // HH:MM[:SS]
+  end_time: string | null;
+  title: string;
+  location: string;
+  notes: string;
+  kind: 'session' | 'break' | 'ceremony' | 'other';
+}
