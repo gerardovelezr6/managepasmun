@@ -46,12 +46,12 @@ export function ScheduleView() {
           </h2>
           <ul className="space-y-2">
             {items.filter((i) => i.day === d).map((i) => (
-              <li key={i.id} className={`card flex flex-wrap gap-x-5 gap-y-1 border-l-4 py-3 ${KIND_STYLE[i.kind] || ''}`}>
-                <div className="w-36 shrink-0 font-bold tabular-nums">
+              <li key={i.id} className={`card flex flex-col gap-x-6 gap-y-1 sm:flex-row border-l-4 py-3 ${KIND_STYLE[i.kind] || ''}`}>
+                <div className="w-full shrink-0 whitespace-nowrap font-bold tabular-nums text-slate-900 sm:w-56">
                   {fmtTime(i.start_time)}{i.end_time ? ` – ${fmtTime(i.end_time)}` : ''}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-bold">{i.title}</div>
+                  <div className="font-bold text-slate-900">{i.title}</div>
                   {i.location && <div className="text-sm text-slate-600">{i.location}</div>}
                   {i.notes && <div className="mt-1 whitespace-pre-line text-sm text-slate-500">{i.notes}</div>}
                 </div>
