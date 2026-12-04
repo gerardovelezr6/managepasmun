@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from '../Dialogs';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toast, toastError } from '@/lib/toast';
@@ -11,6 +12,7 @@ import { Empty, Field } from '../ui';
 const CONFIRM_WORD = 'RESET';
 
 export function System() {
+  const { confirm: askConfirm } = useDialog();
   const { isAdvisor } = useAuth();
   const [archives, setArchives] = useState<ArchiveRecord[]>([]);
   const [label, setLabel] = useState('');
@@ -95,7 +97,7 @@ export function System() {
   }
 
   async function removeArchive(a: ArchiveRecord) {
-    if (!window.confirm(`Permanently delete the archive “${a.label}”?`)) return;
+    if (!(await askConfirm(`Permanently delete the archive “${a.label}”? This cannot be undone.`, { title: 'Delete archive', confirmLabel: 'Delete', danger: true }))) return;
     const { error } = await supabase().from('archive_records').delete().eq('id', a.id);
     if (error) return toastError(error);
     load();

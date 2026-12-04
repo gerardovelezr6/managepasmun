@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from '../Dialogs';
 import { LockIcon } from '../Icons';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -14,6 +15,7 @@ interface Link_ { committee_id: string; user_id: string }
 const PLACEHOLDER = 'Confidential';
 
 export function Committees() {
+  const { confirm, confirmWith } = useDialog();
   const { settings } = useSettings();
   const catalog = catalogOf(settings);
   const secrets = useSecretTopics();
@@ -135,23 +137,22 @@ export function Committees() {
   }
 
   async function resetCommittee(c: Committee) {
-    const wipe = window.confirm(`Reset “${c.name}”?\n\nThis clears its sessions, speakers, motions, points, votes, grades, warnings and awards, and marks everyone absent. A full archive is saved first.\n\nPress OK to continue.`);
-    if (!wipe) return;
-    const clearRoster = window.confirm('Also remove its delegate roster?\n\nOK = remove the delegates too\nCancel = keep the delegates (they are just marked absent)');
-    const { error } = await supabase().rpc('admin_reset_committee', { p_committee: c.id, p_label: '', p_wipe_roster: clearRoster });
+    const r = await confirmWith(`This permanently clears its sessions, speakers, motions, points, votes, grades, warnings and awards, and marks everyone absent. It is not archived and cannot be undone. Use Archive & reset first if you need a copy.`, { title: `Reset “${c.name}”?`, confirmLabel: 'Reset committee', danger: true, checkbox: 'Also remove its delegate roster (otherwise delegates are kept and marked absent)' });
+    if (!r) return;
+    const { error } = await supabase().rpc('admin_reset_committee', { p_committee: c.id, p_wipe_roster: r.checked });
     if (error) return toastError(error);
-    toast(`${c.name} was reset. An archive was saved first.`, 'success');
+    toast(`${c.name} was reset.`, 'success');
     load();
   }
   async function remove(c: Committee) {
-    if (!window.confirm(`Delete “${c.name}” and ALL its delegates, motions and votes? Consider archiving first (System tab).`)) return;
+    if (!(await confirm(`Delete “${c.name}” and ALL its delegates, motions and votes? Consider archiving first (Archive & reset tab).`, { title: 'Delete committee', confirmLabel: 'Delete', danger: true }))) return;
     const { error } = await supabase().from('committees').delete().eq('id', c.id);
     if (error) toastError(error);
     else load();
   }
 
   async function relock() {
-    if (!window.confirm('Hide confidential topics from chairs again until half of the committees are back in session?')) return;
+    if (!(await confirm('Hide confidential topics from chairs again until half of the committees are back in session?', { title: 'Lock confidential topics', confirmLabel: 'Lock' }))) return;
     const { error } = await supabase().from('settings').update({ conference_started_at: null }).eq('id', 1);
     if (error) toastError(error);
     else toast('Confidential topics locked again', 'success');

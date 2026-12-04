@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from '../Dialogs';
 import { AlertIcon } from '../Icons';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -30,6 +31,7 @@ const CATEGORY_SHORT: Record<string, string> = Object.fromEntries(GRADING_CATEGO
 export function Participation({ committeeId, state, focus }: { committeeId: string; state: CommitteeState; focus?: { delegateId: string; category?: GradingCategory; n: number } | null }) {
   const { session: authSession } = useAuth();
   const t = useT();
+  const { prompt } = useDialog();
   const lang = useLang();
   const { rows: delegates } = useRows<Delegate>('delegates', committeeId, 'country');
   const { rows: sessions } = useRows<SessionRow>('sessions', committeeId, 'number');
@@ -123,7 +125,7 @@ export function Participation({ committeeId, state, focus }: { committeeId: stri
     if (error) toastError(error);
   }
   async function addWarning(d: Delegate, kind: WarningRow['kind']) {
-    const reason = window.prompt(t(kind === 'warning' ? 'Warning for {country}. Reason:' : 'Call of attention for {country}. Reason:', { country: d.country }));
+    const reason = await prompt(t(kind === 'warning' ? 'Warning for {country}. Reason:' : 'Call of attention for {country}. Reason:', { country: d.country }), { title: kind === 'warning' ? 'Warning' : 'Call of attention', allowEmpty: true, confirmLabel: 'Save' });
     if (reason === null) return;
     const { error } = await supabase().from('warnings').insert({ committee_id: committeeId, delegate_id: d.id, session_id: sessionId, kind, reason: reason.trim() });
     if (error) toastError(error);

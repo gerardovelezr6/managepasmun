@@ -4,6 +4,7 @@ import 'flag-icons/css/flag-icons.min.css';
 import './globals.css';
 import { AuthProvider } from '@/components/AuthProvider';
 import { BrandProvider } from '@/components/BrandProvider';
+import { DialogProvider } from '@/components/Dialogs';
 import { Toaster } from '@/components/Toaster';
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <AuthProvider>
           <BrandProvider>
-            {children}
+            <DialogProvider>{children}</DialogProvider>
             <Toaster />
           </BrandProvider>
         </AuthProvider>

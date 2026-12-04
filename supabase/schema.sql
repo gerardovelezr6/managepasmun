@@ -1146,15 +1146,15 @@ grant execute on function public.touch_last_seen() to authenticated;
 -- High Command switch: may chairs open the live view of committees they do not chair?
 alter table public.settings add column if not exists chairs_view_others boolean not null default false;
 
--- Resets one committee: live session data only (a full archive is saved first). Optionally clears the roster too.
-create or replace function public.admin_reset_committee(p_committee uuid, p_label text default '', p_wipe_roster boolean default false) returns uuid
+-- Resets one committee: live session data only, no archive. Optionally clears the roster too.
+drop function if exists public.admin_reset_committee(uuid, text, boolean);
+create or replace function public.admin_reset_committee(p_committee uuid, p_wipe_roster boolean default false) returns void
 language plpgsql security definer set search_path = public as $$
-declare v_id uuid; v_name text;
+declare v_name text;
 begin
   if not public.is_high_command() then raise exception 'Only High Command or an advisor can reset a committee'; end if;
   select name into v_name from public.committees where id = p_committee;
   if v_name is null then raise exception 'Committee not found'; end if;
-  v_id := public.admin_create_archive(coalesce(nullif(trim(p_label), ''), 'Before resetting ' || v_name));
 
   delete from public.vote_records where committee_id = p_committee;
   delete from public.votes where committee_id = p_committee;
@@ -1180,9 +1180,8 @@ begin
   else
     update public.delegates set attendance = 'absent' where committee_id = p_committee;
   end if;
-  return v_id;
 end $$;
-grant execute on function public.admin_reset_committee(uuid, text, boolean) to authenticated;
+grant execute on function public.admin_reset_committee(uuid, boolean) to authenticated;
 
 -- ===== 014_motion_seconds =====
 alter table public.events add column if not exists seconded boolean not null default false;

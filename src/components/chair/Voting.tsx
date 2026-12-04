@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from '../Dialogs';
 import { useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRows } from '@/lib/hooks';
@@ -42,6 +43,7 @@ function ExplainButton({ rec }: { rec: VoteRecord }) {
 }
 
 export function Voting({ committeeId, update }: { committeeId: string; state: CommitteeState; update: (p: Partial<CommitteeState>) => Promise<boolean> }) {
+  const { confirm } = useDialog();
   const t = useT();
   const { rows: delegates } = useRows<Delegate>('delegates', committeeId, 'country');
   const { rows: votes } = useRows<VoteRow>('votes', committeeId, 'created_at', false);
@@ -100,7 +102,7 @@ export function Voting({ committeeId, update }: { committeeId: string; state: Co
   }
 
   async function cancel() {
-    if (!open || !window.confirm(t('Cancel this vote and discard recorded votes?'))) return;
+    if (!open || !(await confirm(t('Cancel this vote and discard recorded votes?'), { title: 'Cancel vote', confirmLabel: 'Cancel vote', danger: true }))) return;
     const { error } = await supabase().from('votes').delete().eq('id', open.id);
     if (error) return toastError(error);
     await update({ mode: 'formal' });

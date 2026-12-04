@@ -133,10 +133,6 @@ export function Seg<T extends string>({ value, options, onChange, disabled }: { 
   );
 }
 
-export function useConfirm() {
-  return (msg: string) => (typeof window === 'undefined' ? false : window.confirm(msg));
-}
-
 export function useLocalState<T>(key: string, initial: T) {
   const [v, setV] = useState<T>(initial);
   useEffect(() => {

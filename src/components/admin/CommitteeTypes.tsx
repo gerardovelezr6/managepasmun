@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from '../Dialogs';
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toast, toastError } from '@/lib/toast';
@@ -28,6 +29,7 @@ const canon = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x
 
 // High Command: define what kinds of committee exist, what they are called and how their delegates look.
 export function CommitteeTypes() {
+  const { confirm, prompt } = useDialog();
   const es = useSpanishUse();
   const { settings, reload } = useSettings();
   const saved = catalogOf(settings);
@@ -96,15 +98,15 @@ export function CommitteeTypes() {
     });
   }
 
-  function addCategory() {
-    const name = window.prompt('Category name (e.g. Historical Committees):')?.trim();
+  async function addCategory() {
+    const name = (await prompt('Category name', { title: 'New category', placeholder: 'e.g. Historical Committees', confirmLabel: 'Add' }))?.trim();
     if (!name) return;
     let key = slug(name);
     while (cat.categories.some((c) => c.key === key)) key += '_2';
     edit((c) => c.categories.push({ key, name, color: '#475569' }));
   }
-  function addType() {
-    const name = window.prompt('Name of the new committee type (e.g. Joint Crisis Cabinet):')?.trim();
+  async function addType() {
+    const name = (await prompt('Committee type name', { title: 'New committee type', placeholder: 'e.g. Joint Crisis Cabinet', confirmLabel: 'Add' }))?.trim();
     if (!name) return;
     let key = slug(name);
     while (cat.types.some((t) => t.key === key)) key += '_2';
@@ -145,7 +147,7 @@ export function CommitteeTypes() {
               {es.categories.size > 0 && (es.categories.has(c.key)
                 ? <input className="input py-1.5" value={c.name_es || ''} placeholder="Nombre en español" onChange={(e) => setCategory(c.key, { name_es: e.target.value })} aria-label="Nombre en español" />
                 : <span />)}
-              <button className="btn btn-ghost btn-sm justify-self-end text-red-600" onClick={() => window.confirm(`Remove “${c.name}”? Committees in it become uncategorized.`) && edit((x) => { x.categories = x.categories.filter((k) => k.key !== c.key); })}>Remove</button>
+              <button className="btn btn-ghost btn-sm justify-self-end text-red-600" onClick={async () => (await confirm(`Remove “${c.name}”? Committees in it become uncategorized.`, { title: 'Remove category', confirmLabel: 'Remove', danger: true })) && edit((x) => { x.categories = x.categories.filter((k) => k.key !== c.key); })}>Remove</button>
             </div>
           ))}
         </div>
@@ -217,7 +219,7 @@ export function CommitteeTypes() {
                     ))}
                   </div>
                 </div>
-                {t.key !== 'standard' && <button className="btn btn-ghost btn-sm text-red-600" onClick={() => window.confirm(`Remove the type “${t.name}”? Committees of this type are shown as Standard.`) && edit((x) => { x.types = x.types.filter((k) => k.key !== t.key); })}>Remove type</button>}
+                {t.key !== 'standard' && <button className="btn btn-ghost btn-sm text-red-600" onClick={async () => (await confirm(`Remove the type “${t.name}”? Committees of this type are shown as Standard.`, { title: 'Remove type', confirmLabel: 'Remove', danger: true })) && edit((x) => { x.types = x.types.filter((k) => k.key !== t.key); })}>Remove type</button>}
               </div>
             )}
           </div>

@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from '../Dialogs';
 import { useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRows } from '@/lib/hooks';
@@ -14,6 +15,7 @@ import { Empty, Seg, Spinner } from '../ui';
 
 
 export function RollCall({ committeeId, state }: { committeeId: string; state: CommitteeState }) {
+  const { confirm } = useDialog();
   const t = useT();
   const lang = useLang();
   const type = useCommitteeType();
@@ -137,7 +139,7 @@ export function RollCall({ committeeId, state }: { committeeId: string; state: C
     toast(t('Saved'), 'success');
   }
   async function remove(d: Delegate) {
-    if (!window.confirm(t('Remove {country}?', { country: d.country }))) return;
+    if (!(await confirm(t('Remove {country}?', { country: d.country }), { title: 'Remove', confirmLabel: 'Remove', danger: true }))) return;
     const { error } = await supabase().from('delegates').delete().eq('id', d.id);
     if (error) toastError(error);
   }

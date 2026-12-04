@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from '@/components/Dialogs';
 import { LockIcon } from '@/components/Icons';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ import { closeSession, openSession } from '@/lib/session';
 import { Delegate, EventRow, SessionRow } from '@/lib/types';
 
 function Console({ id }: { id: string }) {
+  const { confirm } = useDialog();
   const { canRun } = useAuth();
   const t = useT();
   const type = useCommitteeType();
@@ -85,7 +87,7 @@ function Console({ id }: { id: string }) {
             {state.status === 'in_session' && <button className="btn btn-sm bg-amber-500 text-black hover:bg-amber-400" onClick={() => setStatus('suspended')}>{t('Suspend')}</button>}
             {state.status === 'adjourned' && <button className="btn btn-secondary btn-sm" onClick={() => setStatus('in_session')}>{t('Reopen')}</button>}
             {state.status !== 'adjourned' && (
-              <button className="btn btn-secondary btn-sm" onClick={() => window.confirm(t('Adjourn this committee?')) && setStatus('adjourned')}>{t('Adjourn')}</button>
+              <button className="btn btn-secondary btn-sm" onClick={async () => (await confirm(t('Adjourn this committee?'), { title: 'Adjourn', confirmLabel: 'Adjourn' })) && setStatus('adjourned')}>{t('Adjourn')}</button>
             )}
             <Link href={`/committee/${id}/display`} target="_blank" className="btn btn-primary btn-sm">{t('Open projection screen')} ↗</Link>
           </div>
