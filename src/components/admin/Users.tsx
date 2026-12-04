@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from '../Dialogs';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useLiveReload } from '@/lib/hooks';
@@ -22,6 +23,7 @@ async function api(method: string, body?: unknown, query = '') {
 
 
 export function Users() {
+  const { confirm, prompt } = useDialog();
   const { profile: me, isAdvisor } = useAuth();
   const [users, setUsers] = useState<Profile[]>([]);
   const [form, setForm] = useState({ email: '', password: '', full_name: '', role: 'chair' });
@@ -59,7 +61,7 @@ export function Users() {
     }
   }
   async function resetPw(u: Profile) {
-    const password = window.prompt(`New password for ${u.email} (min 8 characters):`);
+    const password = await prompt(`New password for ${u.email} (min 8 characters)`, { title: 'Reset password', type: 'password', confirmLabel: 'Update password' });
     if (!password) return;
     try {
       await api('PATCH', { id: u.id, password });
@@ -69,7 +71,7 @@ export function Users() {
     }
   }
   async function remove(u: Profile) {
-    if (!window.confirm(`Permanently delete ${u.email}?`)) return;
+    if (!(await confirm(`Permanently delete ${u.email}?`, { title: 'Delete user', confirmLabel: 'Delete', danger: true }))) return;
     try {
       await api('DELETE', undefined, `?id=${u.id}`);
       await reload();

@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from '../Dialogs';
 import { useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRows } from '@/lib/hooks';
@@ -33,6 +34,7 @@ export function Motions({
   onGrade?: (delegateId: string, category?: 'mc' | 'umc') => void;
 }) {
   const t = useT();
+  const { confirm } = useDialog();
   const lang = useLang();
   const { rows: delegates } = useRows<Delegate>('delegates', committeeId, 'country');
   const { rows: events } = useRows<EventRow>('events', committeeId, 'created_at', false);
@@ -80,7 +82,7 @@ export function Motions({
   }
 
   async function setStatus(ev: EventRow, status: string) {
-    if (ev.kind === 'motion' && status === 'passed' && needsSecond(ev.type) && !ev.seconded && !window.confirm(t('This motion has not been seconded. Pass it anyway?'))) return;
+    if (ev.kind === 'motion' && status === 'passed' && needsSecond(ev.type) && !ev.seconded && !(await confirm(t('This motion has not been seconded. Pass it anyway?'), { title: 'Not seconded', confirmLabel: 'Pass anyway' }))) return;
     const reason = (reasons[ev.id] || '').trim() || null;
     const { error } = await supabase().from('events').update({ status, reason }).eq('id', ev.id);
     if (error) return toastError(error);

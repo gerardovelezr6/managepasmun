@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from './Dialogs';
 import { FolderIcon } from './Icons';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -18,6 +19,7 @@ interface Cmt { id: string; name: string; abbreviation: string }
 //    one "Global" folder plus one folder per committee (labelled by abbreviation).
 //    Uploads made there are global, so every chair sees them.
 export function Documents({ committeeId }: { committeeId: string | null }) {
+  const { confirm } = useDialog();
   const { session, isHC } = useAuth();
   const t = useT();
   const lang = useLang();
@@ -70,7 +72,7 @@ export function Documents({ committeeId }: { committeeId: string | null }) {
   }
 
   async function remove(d: DocRow) {
-    if (!window.confirm(t('Delete “{title}”?', { title: d.title }))) return;
+    if (!(await confirm(t('Delete “{title}”?', { title: d.title }), { title: 'Delete', confirmLabel: 'Delete', danger: true }))) return;
     const sb = supabase();
     await sb.storage.from('documents').remove([d.file_path]);
     const { error } = await sb.from('documents').delete().eq('id', d.id);

@@ -1,4 +1,5 @@
 'use client';
+import { useDialog } from '../Dialogs';
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRubric } from '@/lib/hooks';
@@ -32,6 +33,7 @@ function AutoText({ defaultValue, placeholder, onSave }: { defaultValue: string;
 }
 
 export function RubricEditor() {
+  const { confirm } = useDialog();
   const { levels, reload } = useRubric();
   const es = useSpanishUse();
   const { settings, reload: reloadSettings } = useSettings();
@@ -48,7 +50,7 @@ export function RubricEditor() {
     reload();
   }
   async function remove(l: RubricLevel) {
-    if (!window.confirm(`Remove level “${l.level_key}” from ${info.label}? Scores already given are kept.`)) return;
+    if (!(await confirm(`Remove level “${l.level_key}” from ${info.label}? Scores already given are kept.`, { title: 'Remove level', confirmLabel: 'Remove', danger: true }))) return;
     const { error } = await supabase().from('rubric_levels').delete().eq('id', l.id);
     if (error) return toastError(error);
     reload();
